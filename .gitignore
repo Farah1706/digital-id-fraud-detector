@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+.idea/
+.vscode/
+*.db
+.cache/
+model/facenet_vggface2.pt
+release_fixtures/

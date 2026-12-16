@@ -1,0 +1,140 @@
+"""Central engineering settings. Thresholds are provisional, not production calibrated."""
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+DB_PATH = PROJECT_ROOT / "fraud.db"
+DOCUMENT_MODEL_PATH = PROJECT_ROOT / "model" / "resnet18_document.pt"
+MODEL_PATH = DOCUMENT_MODEL_PATH
+CACHE_DIR = PROJECT_ROOT / ".cache"
+TORCH_HOME = CACHE_DIR / "torch"
+FACENET_CACHE_DIR = CACHE_DIR / "facenet"
+OUTPUT_DIR = PROJECT_ROOT / "outputs"
+GENERATED_DIR = PROJECT_ROOT / "data" / "generated"
+DOCUMENTS_DIR = PROJECT_ROOT / "data" / "documents"
+
+VALIDATION_SEED = 4242
+# Observed development seeds; a release run must supply a newly frozen seed.
+TEST_SEED = 90909
+# The 1.3 GB SIDTD corpus is not included. The replay uses a small fixture
+# package built by model/build_release_fixtures.py, so it still runs the real
+# document classifier and the real face matcher.
+RELEASE_FIXTURE_DIR = PROJECT_ROOT / 'release_fixtures'
+SIDTD_REPLAY_CATALOG = RELEASE_FIXTURE_DIR / 'catalog.json'
+REPLAY_RESEARCH_DOCUMENTS = True
+# Bundle the current FaceNet weight required for operational face verification;
+# it is not a dataset or a disposable cache artifact.
+FACENET_WEIGHTS_PATH = PROJECT_ROOT / "model" / "facenet_vggface2.pt"
+TRAIN_SEED = 4242
+TRAIN_EPOCHS = 5
+TRAIN_BATCH_SIZE = 16
+TRAIN_LEARNING_RATE = 0.001
+TRAIN_ROTATION_DEGREES = 2
+TRAIN_TRANSLATE_FRACTION = 0.015
+TRAIN_SCALE_RANGE = (0.98, 1.02)
+TRAIN_BRIGHTNESS_JITTER = 0.08
+TRAIN_CONTRAST_JITTER = 0.08
+TRAIN_SATURATION_JITTER = 0.03
+TRAIN_NEAR_DUPLICATE_MAX_DISTANCE = 6
+DOCUMENT_CLASSIFICATION_THRESHOLD = 0.5
+BIOMETRIC_SANITY_SEED = 6262
+IP_WINDOW_SECONDS = 60
+DEVICE_WINDOW_SECONDS = 900
+IP_ATTEMPT_THRESHOLD = 10
+IP_FAILURE_THRESHOLD = 7
+IP_USERNAME_FANOUT_THRESHOLD = 5
+DEVICE_USERNAME_FANOUT_THRESHOLD = 5
+FAILURE_STREAK_THRESHOLD = 3
+CRED_POINTS_IP_VELOCITY = 25
+CRED_POINTS_FAILURES = 20
+CRED_POINTS_IP_FANOUT = 20
+CRED_POINTS_DEVICE_FANOUT = 25
+CRED_POINTS_FAILURE_THEN_SUCCESS = 15
+# Validation-selected compound evidence: broad failed account targeting on one
+# device remains suspicious when its source IP changes. This floor alone is STEP-UP.
+CRED_DEVICE_MIN_FAILED_ACCOUNTS = 4
+CRED_DEVICE_MIN_FAILURE_RATIO = 0.75
+CRED_DEVICE_FAILED_FANOUT_FLOOR = 55
+
+PHONE_IDENTITY_THRESHOLD = 3
+DEVICE_IDENTITY_THRESHOLD = 5
+SYN_POINTS_AGE_DOB = 35
+SYN_POINTS_IMPOSSIBLE_DATES = 40
+SYN_POINTS_PHONE_REUSE = 25
+SYN_POINTS_DEVICE_REUSE = 30
+EXACT_DOCUMENT_REUSE_FLOOR = 90
+NEAR_DOCUMENT_REUSE_FLOOR = 70
+PHASH_MAX_DISTANCE = 6
+# SIDTD pHash screening finds many cross-class collisions, so pHash is kept
+# for audit evidence and not used as a scoring signal for any event.
+PHASH_REUSE_ENABLED = False
+# Training-only recompression check: maximum full-document dHash distance 8 + margin 4.
+DOCUMENT_DETAIL_HASH_MAX_DISTANCE = 12
+AGE_DISCREPANCY_TOLERANCE_YEARS = 0
+MAX_DECLARED_AGE = 120
+EXPIRY_GRACE_DAYS = 0
+
+DOCUMENT_CNN_WEIGHT = 0.70
+DOCUMENT_METADATA_WEIGHT = 0.30
+# The SIDTD checkpoint is retained for research evidence, but its validation
+# behaviour is encoding-sensitive.  Inference therefore evaluates a small,
+# class-neutral set of resaves and takes the most conservative (lowest fraud)
+# probability.  A CNN-only signal is capped below BLOCK until an independent
+# document signal corroborates it.
+# Runtime keeps the strongest lossy stress point to bound latency; the full
+# quality ladder (95/85/70/50 plus resize) is measured offline for release.
+DOCUMENT_CNN_TTA_QUALITIES = (50,)
+DOCUMENT_CNN_STANDALONE_CAP = 55.0
+DOCUMENT_CNN_CORROBORATION_MIN = 20.0
+DOCUMENT_FORMAT_MISMATCH_POINTS = 30
+DOCUMENT_EDITING_SOFTWARE_POINTS = 20
+DOCUMENT_DIMENSIONS_POINTS = 10
+DOCUMENT_MISSING_METADATA_POINTS = 5
+DOCUMENT_MIN_DIMENSION = 180
+DOCUMENT_MAX_DIMENSION = 12000
+DOCUMENT_MAX_PIXELS = 20_000_000
+MAX_DOCUMENT_PIXELS = DOCUMENT_MAX_PIXELS
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_DOCUMENT_BYTES = MAX_UPLOAD_BYTES
+DOCUMENT_MAX_ASPECT_RATIO = 6.0
+DOC_POINTS_FORMAT_MISMATCH = DOCUMENT_FORMAT_MISMATCH_POINTS
+DOC_POINTS_EDITING_SOFTWARE = DOCUMENT_EDITING_SOFTWARE_POINTS
+DOC_POINTS_DIMENSIONS = DOCUMENT_DIMENSIONS_POINTS
+DOC_POINTS_MISSING_METADATA = DOCUMENT_MISSING_METADATA_POINTS
+DOCUMENT_METADATA_MAX = 65
+ALLOWED_DOCUMENT_FORMATS = ("JPEG", "PNG", "WEBP", "TIFF", "BMP")
+
+LIVENESS_PASS_RISK = 0
+LIVENESS_UNCERTAIN_RISK = 45
+LIVENESS_FAIL_RISK = 85
+FACE_REQUIRED = True
+FACE_MATCH_THRESHOLD = 0.65
+FACE_REVIEW_THRESHOLD = 0.50
+FACE_MISMATCH_RISK = 85
+FACE_UNCERTAIN_RISK = 45
+FACE_MIN_DETECTION_PROBABILITY = 0.90
+FACE_MIN_CONFIDENCE = FACE_MIN_DETECTION_PROBABILITY
+FACE_MIN_SIZE = 40
+FACE_DOCUMENT_PRIMARY_AREA_RATIO = 2.0
+FACE_DETECTION_THRESHOLDS = (0.6, 0.7, 0.7)
+FACE_MAX_INPUT_DIMENSION = 1200
+TORCH_NUM_THREADS = 4
+FACE_IMAGE_SIZE = 160
+FACE_MARGIN = 20
+FACE_THRESHOLDS_PROVISIONAL = True
+FACENET_ALLOW_DOWNLOAD = False
+
+MODULE_SUSPICIOUS_THRESHOLD = 50
+TWO_MODULE_BONUS = 10
+THREE_PLUS_MODULE_BONUS = 15
+ALLOW_MAX = 34
+STEP_UP_MAX = 69
+REPLAY_EVENT_COUNT = 255 if REPLAY_RESEARCH_DOCUMENTS else 235
+TIMELINE_LIMIT = 10
+MAX_FIELD_LENGTH = 256
+DATABASE_TIMEOUT_SECONDS = 30
+
+RECOMMENDED_RESPONSES = {
+    "ALLOW": "Continue the simulated flow and retain the audit record.",
+    "STEP-UP": "Require additional authentication or manual verification before proceeding.",
+    "BLOCK": "Deny this simulated attempt; recommend source/device rate limiting and analyst review.",
+}

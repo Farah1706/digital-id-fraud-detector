@@ -1,0 +1,27 @@
+[theme]
+base = "light"
+primaryColor = "#167C80"
+backgroundColor = "#F3F5F7"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#172C3B"
+font = "sans serif"
+
+[server]
+headless = true
+address = "127.0.0.1"
+maxUploadSize = 12
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# The jury sees the product, not Streamlit's developer chrome. "minimal" is the
+# supported way to drop the Deploy button, Rerun, Settings, screencast recording
+# and Clear cache from the toolbar; it does not affect reruns, the sidebar
+# control or component permissions.
+toolbarMode = "minimal"
+# An uncaught error must not paint this machine's directory layout onto an
+# operator's screen. The browser gets the exception type and a generic message;
+# the full traceback still goes to the server console for the operator.
+showErrorDetails = "type"

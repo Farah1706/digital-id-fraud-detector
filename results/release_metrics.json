@@ -1,0 +1,272 @@
+{
+  "generated_utc": "2026-09-10T18:53:34",
+  "fixture_package": "release_fixtures",
+  "note": "Read straight from the exported run artifacts. Regenerate with python -m evaluation.release_summary after any accepted run.",
+  "validation": {
+    "run_id": "validation-dcc6545138c0",
+    "split": "validation",
+    "seed": 4242,
+    "created_utc": "2026-09-10T18:44:33",
+    "face_required": true,
+    "events": 255,
+    "errors": 0,
+    "document_source": "Compact release fixture package: held-out SIDTD documents with in-memory synthetic portrait proxies",
+    "snapshot_sha256": "5fb1ccacab1889826c2c08e3d5e889ac4602776bca18e8037dbe015c4c80660b",
+    "decisions": {
+      "ALLOW": 171,
+      "STEP-UP": 39,
+      "BLOCK": 45
+    },
+    "operational_step_up_or_block": {
+      "precision": 1.0,
+      "recall": 0.8842105263157894,
+      "f1": 0.9385474860335195,
+      "false_positive_rate": 0.0,
+      "tp": 84,
+      "fp": 0,
+      "fn": 11,
+      "tn": 160,
+      "confusion_matrix": [
+        [
+          160,
+          0
+        ],
+        [
+          11,
+          84
+        ]
+      ]
+    },
+    "strict_block_only": {
+      "precision": 1.0,
+      "recall": 0.47368421052631576,
+      "f1": 0.6428571428571429,
+      "false_positive_rate": 0.0,
+      "tp": 45,
+      "fp": 0,
+      "fn": 50,
+      "tn": 160,
+      "confusion_matrix": [
+        [
+          160,
+          0
+        ],
+        [
+          50,
+          45
+        ]
+      ]
+    },
+    "fraud_risk_only": {
+      "precision": 1.0,
+      "recall": 0.8842105263157894,
+      "f1": 0.9385474860335195,
+      "false_positive_rate": 0.0,
+      "tp": 84,
+      "fp": 0,
+      "fn": 11,
+      "tn": 160,
+      "confusion_matrix": [
+        [
+          160,
+          0
+        ],
+        [
+          11,
+          84
+        ]
+      ]
+    },
+    "module_recall": {
+      "stuffing": 0.76,
+      "synthetic": 0.88,
+      "forged": 0.92,
+      "biometric": 1.0
+    },
+    "module_detected": {
+      "stuffing": "19/25",
+      "synthetic": "22/25",
+      "forged": "23/25",
+      "biometric": "20/20"
+    },
+    "variant_recall": {
+      "stuffing:EASY": 0.8,
+      "stuffing:HARD": 0.7,
+      "synthetic:EASY": 1.0,
+      "synthetic:HARD": 0.7,
+      "forged:EASY": 0.9,
+      "forged:HARD": 0.9333333333333333,
+      "biometric:EASY": 1.0,
+      "biometric:HARD": 1.0
+    },
+    "legitimate_complete_verification": {
+      "support": 160,
+      "false_positives": 0,
+      "operational_fpr": 0.0
+    },
+    "documents_scored_by_classifier": 255,
+    "same_identity_face_pairs": {
+      "support": 160,
+      "available": 160,
+      "correct": 160,
+      "verdicts": {
+        "MATCH": 160
+      }
+    },
+    "different_identity_face_pairs": {
+      "support": 20,
+      "available": 20,
+      "correct": 20,
+      "verdicts": {
+        "MISMATCH": 20
+      }
+    },
+    "latency_ms": {
+      "mean_ms": 848.1217921568627,
+      "median_ms": 821.042,
+      "p95_ms": 953.44,
+      "samples": 255
+    }
+  },
+  "final": {
+    "run_id": "final-test-4b2a09f7c6de",
+    "split": "final-test",
+    "seed": 621068126,
+    "created_utc": "2026-09-10T02:57:27",
+    "face_required": true,
+    "events": 255,
+    "errors": 0,
+    "document_source": "Compact release fixture package: held-out SIDTD documents with in-memory synthetic portrait proxies",
+    "snapshot_sha256": "e1333901ce88ccbac0247ccc2695fb214e2a383aacdf03d30c29e82e435cfabc",
+    "decisions": {
+      "ALLOW": 171,
+      "STEP-UP": 40,
+      "BLOCK": 44
+    },
+    "operational_step_up_or_block": {
+      "precision": 1.0,
+      "recall": 0.8842105263157894,
+      "f1": 0.9385474860335195,
+      "false_positive_rate": 0.0,
+      "tp": 84,
+      "fp": 0,
+      "fn": 11,
+      "tn": 160,
+      "confusion_matrix": [
+        [
+          160,
+          0
+        ],
+        [
+          11,
+          84
+        ]
+      ]
+    },
+    "strict_block_only": {
+      "precision": 1.0,
+      "recall": 0.4631578947368421,
+      "f1": 0.6330935251798561,
+      "false_positive_rate": 0.0,
+      "tp": 44,
+      "fp": 0,
+      "fn": 51,
+      "tn": 160,
+      "confusion_matrix": [
+        [
+          160,
+          0
+        ],
+        [
+          51,
+          44
+        ]
+      ]
+    },
+    "fraud_risk_only": {
+      "precision": 1.0,
+      "recall": 0.8842105263157894,
+      "f1": 0.9385474860335195,
+      "false_positive_rate": 0.0,
+      "tp": 84,
+      "fp": 0,
+      "fn": 11,
+      "tn": 160,
+      "confusion_matrix": [
+        [
+          160,
+          0
+        ],
+        [
+          11,
+          84
+        ]
+      ]
+    },
+    "module_recall": {
+      "stuffing": 0.76,
+      "synthetic": 0.88,
+      "forged": 0.88,
+      "biometric": 0.95
+    },
+    "module_detected": {
+      "stuffing": "19/25",
+      "synthetic": "22/25",
+      "forged": "22/25",
+      "biometric": "19/20"
+    },
+    "variant_recall": {
+      "stuffing:EASY": 0.8,
+      "stuffing:HARD": 0.7,
+      "synthetic:EASY": 1.0,
+      "synthetic:HARD": 0.7,
+      "forged:EASY": 0.9,
+      "forged:HARD": 0.8666666666666667,
+      "biometric:EASY": 1.0,
+      "biometric:HARD": 0.9
+    },
+    "legitimate_complete_verification": {
+      "support": 160,
+      "false_positives": 0,
+      "operational_fpr": 0.0
+    },
+    "documents_scored_by_classifier": 255,
+    "same_identity_face_pairs": {
+      "support": 160,
+      "available": 160,
+      "correct": 160,
+      "verdicts": {
+        "MATCH": 160
+      }
+    },
+    "different_identity_face_pairs": {
+      "support": 20,
+      "available": 20,
+      "correct": 19,
+      "verdicts": {
+        "MISMATCH": 19,
+        "UNCERTAIN": 1
+      }
+    },
+    "latency_ms": {
+      "mean_ms": 951.6059019607843,
+      "median_ms": 927.614,
+      "p95_ms": 1074.508,
+      "samples": 255
+    }
+  },
+  "frozen_configuration": {
+    "run_id": "validation-dcc6545138c0",
+    "frozen_utc": "2026-09-10T18:44:33",
+    "sha256": "5fb1ccacab1889826c2c08e3d5e889ac4602776bca18e8037dbe015c4c80660b"
+  },
+  "final_seed_ledger": [
+    {
+      "seed": 621068126,
+      "run_id": "final-test-4b2a09f7c6de",
+      "snapshot_sha256": "e1333901ce88ccbac0247ccc2695fb214e2a383aacdf03d30c29e82e435cfabc",
+      "reserved_utc": "2026-09-10T02:53:18.033940+00:00",
+      "consumed": true
+    }
+  ]
+}

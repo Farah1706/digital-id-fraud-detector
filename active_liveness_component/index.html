@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { color-scheme: light; font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; color: #243846; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: transparent; }
+    .shell { border: 1px solid #dde5ea; border-radius: 10px; padding: 14px; background: #fff; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .label { font-weight: 650; font-size: 13px; }
+    .state { font-size: 11px; color: #527080; text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+    .state.bad { color: #9c3d48; }
+    .state.good { color: #1e7a5a; }
+    .instruction { margin: 9px 0 11px; color: #49616e; line-height: 1.45; min-height: 20px; }
+    .instruction.error { color: #9c3d48; }
+
+    /* One stage box holds either the live preview or an explicit placeholder,
+       so the user never sees an unexplained dark rectangle. */
+    .stage { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 208px;
+             border-radius: 8px; overflow: hidden; background: #eef3f6;
+             border: 1px solid #e2e8ed; display: flex; align-items: center; justify-content: center; }
+    video { width: 100%; height: 100%; object-fit: cover; display: none; background: #0f1e2b; transform: scaleX(-1); }
+    video.on { display: block; }
+    .placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px;
+                   align-items: center; justify-content: center; text-align: center; padding: 14px; }
+    .placeholder.hidden { display: none; }
+    .placeholder .icon { width: 30px; height: 30px; border-radius: 8px; border: 2px solid #9db2bf; position: relative; }
+    .placeholder .icon:after { content: ''; position: absolute; width: 10px; height: 10px; border-radius: 50%;
+                               border: 2px solid #9db2bf; top: 7px; left: 7px; }
+    .placeholder .title { font-weight: 650; font-size: 12.5px; color: #34505f; }
+    .placeholder .hint { font-size: 11.5px; color: #6d8391; line-height: 1.45; max-width: 34ch; }
+    .placeholder.alert .icon { border-color: #c98891; }
+    .placeholder.alert .icon:after { border-color: #c98891; }
+    .placeholder.alert .title { color: #9c3d48; }
+    .placeholder.ok .icon { border-color: #6aab92; }
+    .placeholder.ok .icon:after { border-color: #6aab92; }
+    .placeholder.ok .title { color: #1e7a5a; }
+
+    .camera { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+    button { border: 1px solid #bcd2dc; border-radius: 7px; padding: 8px 13px; background: #edf6f8;
+             color: #164d64; font-weight: 600; cursor: pointer; font-size: 12.5px; }
+    button:hover:not([disabled]) { background: #dceef2; }
+    button:focus-visible { outline: 2px solid #6fc0d6; outline-offset: 2px; }
+    button[disabled] { opacity: .42; cursor: default; }
+    button.primary { background: #1c6e8c; border-color: #1c6e8c; color: #fff; }
+    button.primary:hover:not([disabled]) { background: #155972; }
+    .bar { height: 5px; background: #e5edf0; border-radius: 20px; overflow: hidden; margin-top: 11px; }
+    .fill { height: 100%; width: 0; background: #2c8ba8; transition: width .2s ease; }
+    .step { margin-left: auto; margin-right: 8px; font-size: 11px; letter-spacing: .04em;
+            text-transform: uppercase; color: #55707c; font-weight: 600; }
+    .privacy { margin-top: 9px; color: #718590; font-size: 11px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="top">
+      <span class="label">Live camera challenge</span>
+      <span class="step" id="step" hidden></span>
+      <span class="state" id="state">Camera off</span>
+    </div>
+    <div class="instruction" id="instruction">Press Start camera. Your browser will ask for permission.</div>
+
+    <div class="stage">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="placeholder" id="placeholder">
+        <div class="icon"></div>
+        <div class="title" id="phTitle">Camera is off</div>
+        <div class="hint" id="phHint">No video is captured until you start the check.</div>
+      </div>
+    </div>
+
+    <div class="camera">
+      <button id="start" class="primary" type="button">Start camera</button>
+      <button id="retry" type="button" hidden>Retry camera</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="privacy">Frames are analysed transiently by the local app and are not saved.</div>
+  </div>
+  <canvas id="canvas" hidden></canvas>
+
+  <script>
+  (function () {
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const startBtn = document.getElementById('start');
+    const retryBtn = document.getElementById('retry');
+    const resetBtn = document.getElementById('reset');
+    const stateEl = document.getElementById('state');
+    const instructionEl = document.getElementById('instruction');
+    const placeholder = document.getElementById('placeholder');
+    const phTitle = document.getElementById('phTitle');
+    const phHint = document.getElementById('phHint');
+    const fill = document.getElementById('fill');
+    const stepEl = document.getElementById('step');
+
+    const TERMINAL = ['VERIFIED', 'FAILED', 'UNAVAILABLE', 'TIMED_OUT'];
+    // Fallback wording only. The authoritative prompt arrives in args.message.
+    const CHALLENGE_TEXT = {
+      TURN_LEFT: 'Turn your head to your left, then hold it there.',
+      TURN_RIGHT: 'Turn your head to your right, then hold it there.',
+      RETURN_CENTER: 'Face the camera straight on, then hold still.',
+      MOVE_CLOSER: 'Move a little closer to the camera, then hold still.',
+      MOVE_AWAY: 'Move a little further from the camera, then hold still.'
+    };
+    let stream = null;          // active MediaStream, kept across Streamlit reruns
+    let timer = null;           // frame capture interval
+    let phase = 'idle';         // idle | requesting | live | finished | error
+    let lastArgs = {};
+    let blankFrames = 0;        // consecutive frames with no image content
+    let framesSeen = 0;         // frames captured since the camera started
+    let starting = false;       // single-flight guard around getUserMedia
+
+    function post(message) {
+      window.parent.postMessage(Object.assign({ isStreamlitMessage: true }, message), '*');
+    }
+    function send(value) {
+      value.event_id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+      post({ type: 'streamlit:setComponentValue', value: value, dataType: 'json' });
+    }
+    function setHeight() {
+      post({ type: 'streamlit:setFrameHeight', height: document.body.scrollHeight + 8 });
+    }
+
+    function showPlaceholder(kind, title, hint) {
+      placeholder.className = 'placeholder' + (kind ? ' ' + kind : '');
+      phTitle.textContent = title;
+      phHint.textContent = hint || '';
+      video.classList.remove('on');
+    }
+    function showVideo() {
+      placeholder.className = 'placeholder hidden';
+      video.classList.add('on');
+    }
+    function setState(text, kind) {
+      stateEl.textContent = text;
+      stateEl.className = 'state' + (kind ? ' ' + kind : '');
+    }
+
+    function releaseCamera() {
+      if (timer) { clearInterval(timer); timer = null; }
+      // Stop every track explicitly before dropping the reference, or the device
+      // stays claimed and the next getUserMedia hits NotReadableError.
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+      video.srcObject = null;
+      blankFrames = 0;
+      framesSeen = 0;              // a retry gets a fresh warm-up window
+    }
+
+    // Each getUserMedia rejection name means something different to the person
+    // in front of the camera. Collapsing them into one message hides the cause.
+    const ERROR_KINDS = {
+      NotAllowedError:            { title: 'Camera permission denied',        hint: 'Allow camera access for this site in the browser address bar, then retry.',      kind: 'denied' },
+      PermissionDeniedError:      { title: 'Camera permission denied',        hint: 'Allow camera access for this site in the browser address bar, then retry.',      kind: 'denied' },
+      SecurityError:              { title: 'Camera blocked by the browser',   hint: 'The page context does not permit camera access. Open the app over localhost.',   kind: 'security' },
+      NotFoundError:              { title: 'No camera detected',              hint: 'No video input device was reported by the browser.',                             kind: 'missing' },
+      DevicesNotFoundError:       { title: 'No camera detected',              hint: 'No video input device was reported by the browser.',                             kind: 'missing' },
+      NotReadableError:           { title: 'Camera could not be started',     hint: 'The device was found but the browser could not read it. Close other apps using the camera, then retry.', kind: 'unreadable' },
+      TrackStartError:            { title: 'Camera could not be started',     hint: 'The device was found but the browser could not read it. Close other apps using the camera, then retry.', kind: 'unreadable' },
+      OverconstrainedError:       { title: 'Camera settings not supported',   hint: 'This camera does not support the requested mode. Retry uses relaxed settings.',  kind: 'constraints' },
+      ConstraintNotSatisfiedError:{ title: 'Camera settings not supported',   hint: 'This camera does not support the requested mode. Retry uses relaxed settings.',  kind: 'constraints' },
+      AbortError:                 { title: 'Camera start was interrupted',    hint: 'Starting the camera was interrupted. Retry.',                                    kind: 'aborted' },
+      TypeError:                  { title: 'Camera not available here',       hint: 'This browser did not expose a camera API for this page.',                        kind: 'unsupported' },
+    };
+
+    function describeError(err) {
+      const name = (err && err.name) || 'Error';
+      const base = ERROR_KINDS[name] || { title: 'Camera could not start',
+        hint: 'The browser did not open the camera. Retry, or use the upload path.', kind: 'error' };
+      return Object.assign({ name: name }, base);
+    }
+
+    // Diagnostics belong in the console, never in the product surface.
+    async function logDiagnostics(context, err) {
+      const report = { context: context };
+      if (err) { report.errorName = err.name; report.errorMessage = err.message; }
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter(d => d.kind === 'videoinput');
+        report.videoInputCount = cams.length;
+        report.videoInputLabels = cams.map(c => c.label || '(label withheld until permission)');
+      } catch (e) { report.enumerateFailed = e && e.name; }
+      if (stream) {
+        const track = stream.getVideoTracks()[0];
+        report.trackReadyState = track && track.readyState;
+        report.trackMuted = track && track.muted;
+        report.trackSettings = track && track.getSettings ? track.getSettings() : null;
+      }
+      report.videoWidth = video.videoWidth;
+      report.videoHeight = video.videoHeight;
+      report.videoPaused = video.paused;
+      report.secureContext = window.isSecureContext;
+      console.info('[active-liveness] diagnostics', report);
+    }
+
+    function fail(err, reasonKind) {
+      console.warn('[active-liveness] camera error', err);   // technical detail stays in the console
+      logDiagnostics(reasonKind || 'getUserMedia', err);
+      releaseCamera();
+      phase = 'error';
+      const info = describeError(err);
+      const code = reasonKind === 'blank_feed' ? 'BlankFeed' : info.name;
+      setState(info.title, 'bad');
+      instructionEl.textContent = info.hint;
+      instructionEl.className = 'instruction error';
+      // The short code is the browser's own category, so a failure can be
+      // reported precisely. It is not a stack trace or a filesystem path.
+      showPlaceholder('alert', info.title, info.hint + ' (' + code + ')');
+      startBtn.hidden = true;
+      retryBtn.hidden = false;
+      retryBtn.disabled = false;
+      send({ kind: 'camera_denied', reason: reasonKind || info.kind });
+      setHeight();
+    }
+
+    // A track can be "live" and still deliver a pure-black image. That is worth
+    // reporting, but a laptop sensor is routinely near-black for the first
+    // seconds while exposure settles, and a dim room stays dark for longer. The
+    // bar is therefore near-pure black, only after a warm-up window, and it
+    // never tears down a running camera: the stream stays up and keeps trying.
+    const BLANK_LEVEL = 6;          // max channel value still considered black
+    const BLANK_WARMUP_FRAMES = 12; // ~6 s before darkness is even considered
+    const BLANK_NOTICE_FRAMES = 20; // ~10 s of darkness before telling the user
+
+    function frameIsBlank(ctx, w, h) {
+      const data = ctx.getImageData(0, 0, w, h).data;
+      for (let i = 0; i < data.length; i += 4 * 97) {
+        if (Math.max(data[i], data[i + 1], data[i + 2]) > BLANK_LEVEL) return false;
+      }
+      return true;
+    }
+
+    function captureLoop() {
+      if (!stream || phase !== 'live') return;
+      if (video.readyState < 2 || !video.videoWidth) return;
+      framesSeen += 1;
+      const scale = Math.min(1, 320 / video.videoWidth);
+      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      if (framesSeen > BLANK_WARMUP_FRAMES && frameIsBlank(ctx, canvas.width, canvas.height)) {
+        blankFrames += 1;
+        if (blankFrames === BLANK_NOTICE_FRAMES) {
+          console.warn('[active-liveness] camera feed has been black for '
+                       + BLANK_NOTICE_FRAMES + ' frames');
+          logDiagnostics('blank_feed', null);
+          instructionEl.className = 'instruction error';
+          instructionEl.textContent = 'The camera is running but the picture is black. '
+            + 'Check a privacy shutter or another app holding the camera; the check keeps trying.';
+        }
+        return;                      // do not send an empty frame for detection
+      }
+      if (blankFrames) {             // picture recovered on its own
+        blankFrames = 0;
+        instructionEl.className = 'instruction';
+      }
+      send({ kind: 'frame', frame_b64: canvas.toDataURL('image/jpeg', 0.72).split(',')[1] });
+    }
+
+    async function waitForPicture() {
+      if (video.readyState < 1) {
+        await new Promise((resolve, reject) => {
+          const ok = () => { cleanup(); resolve(); };
+          const bad = () => { cleanup(); reject(new Error('metadata')); };
+          const cleanup = () => {
+            video.removeEventListener('loadedmetadata', ok);
+            video.removeEventListener('error', bad);
+            clearTimeout(guard);
+          };
+          const guard = setTimeout(bad, 8000);
+          video.addEventListener('loadedmetadata', ok);
+          video.addEventListener('error', bad);
+        });
+      }
+      await video.play();                       // explicit: autoplay alone is not reliable
+      const deadline = Date.now() + 6000;
+      while (Date.now() < deadline) {
+        if (video.videoWidth > 0 && video.videoHeight > 0 && !video.paused) return;
+        await new Promise(r => setTimeout(r, 120));
+      }
+      throw new Error('no video dimensions');
+    }
+
+    async function begin() {
+      // Single flight: a double click or an extra component instance must never
+      // leave two getUserMedia requests racing for the same device.
+      if (starting || stream || phase === 'requesting') return;
+      starting = true;
+      phase = 'requesting';
+      startBtn.disabled = true;
+      retryBtn.disabled = true;
+      setState('Requesting camera', null);
+      instructionEl.className = 'instruction';
+      instructionEl.textContent = 'Your browser is asking for camera permission.';
+      showPlaceholder(null, 'Waiting for permission', 'Choose Allow in the browser prompt.');
+      setHeight();
+
+      releaseCamera();                           // drop any earlier tracks first
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        starting = false;
+        fail({ name: 'TypeError', message: 'mediaDevices unavailable' });
+        return;
+      }
+      // Broadly compatible first: no exact device, no forced resolution.
+      const attempts = [{ video: { facingMode: 'user' }, audio: false },
+                        { video: true, audio: false }];
+      let lastError = null;
+      for (const constraints of attempts) {
+        try { stream = await navigator.mediaDevices.getUserMedia(constraints); break; }
+        catch (err) {
+          lastError = err;
+          console.warn('[active-liveness] getUserMedia rejected', err && err.name, err && err.message,
+                       'constraints', constraints);
+          // Permission and absence are final; only constraint faults are worth a retry.
+          if (['NotAllowedError', 'PermissionDeniedError', 'SecurityError',
+               'NotFoundError', 'DevicesNotFoundError'].includes(err && err.name)) break;
+        }
+      }
+      if (!stream) { starting = false; fail(lastError); return; }
+
+      try {
+        video.srcObject = stream;
+        await waitForPicture();                  // only now is a real preview on screen
+      } catch (err) {
+        starting = false;
+        console.warn('[active-liveness] preview never produced a picture', err);
+        fail({ name: 'NotReadableError', message: (err && err.message) || 'no picture' }, 'no_picture');
+        return;
+      }
+      starting = false;
+      logDiagnostics('camera_started', null);
+
+      phase = 'live';
+      showVideo();
+      startBtn.hidden = true;
+      retryBtn.hidden = false;
+      retryBtn.disabled = false;
+      setState('Camera live', null);
+      instructionEl.textContent = 'Hold still for a moment while the neutral position is measured.';
+      send({ kind: 'camera_started' });
+      timer = setInterval(captureLoop, 500);
+      setHeight();
+    }
+
+    function resetAll(notify) {
+      releaseCamera();
+      phase = 'idle';
+      starting = false;
+      blankFrames = 0;
+      setState('Camera off', null);
+      instructionEl.className = 'instruction';
+      instructionEl.textContent = 'Press Start camera. Your browser will ask for permission.';
+      showPlaceholder(null, 'Camera is off', 'No video is captured until you start the check.');
+      startBtn.hidden = false;
+      startBtn.disabled = false;
+      retryBtn.hidden = true;
+      fill.style.width = '0%';
+      if (notify) send({ kind: 'reset' });
+      setHeight();
+    }
+
+    // Streamlit re-renders this component on every rerun. Painting must never
+    // touch a healthy MediaStream, or the preview dies mid-challenge.
+    function paint(args) {
+      lastArgs = args || {};
+      const serverState = String(lastArgs.state || '');
+      const terminal = TERMINAL.includes(serverState);
+      fill.style.width = Math.max(0, Math.min(100, Number(lastArgs.progress || 0) * 100)) + '%';
+      const step = String(lastArgs.stage_label || '');
+      stepEl.textContent = step;
+      stepEl.hidden = !step || terminal || phase !== 'live';
+
+      if (phase === 'error' || phase === 'requesting') { setHeight(); return; }
+
+      if (terminal) {
+        releaseCamera();
+        phase = 'finished';
+        const good = serverState === 'VERIFIED';
+        setState(serverState.replace(/_/g, ' '), good ? 'good' : 'bad');
+        instructionEl.textContent = lastArgs.message || '';
+        instructionEl.className = 'instruction' + (good ? '' : ' error');
+        const finalTitle = { VERIFIED: 'Liveness verified', FAILED: 'Challenge failed',
+                             TIMED_OUT: 'Challenge timed out',
+                             UNAVAILABLE: 'No usable face detected' }[serverState] || 'Challenge ended';
+        showPlaceholder(good ? 'ok' : 'alert', finalTitle,
+          good ? 'The camera has been switched off.'
+               : 'The camera has been switched off. Retry to run a new challenge.');
+        startBtn.hidden = true;
+        retryBtn.hidden = false;
+        retryBtn.disabled = false;
+        setHeight();
+        return;
+      }
+
+      if (phase !== 'live') { setHeight(); return; }
+
+      // Live: the server label is only meaningful while a real preview is on screen.
+      setState(serverState ? serverState.replace(/_/g, ' ') : 'Camera live', null);
+      instructionEl.className = 'instruction';
+      // The wording comes from the server. The browser is told one action at a
+      // time and never learns the rest of the sequence, so it cannot render,
+      // predict or report a step the server has not reached.
+      instructionEl.textContent = lastArgs.message
+        || CHALLENGE_TEXT[lastArgs.challenge]
+        || 'Hold still while the neutral position is measured.';
+      setHeight();
+    }
+
+    startBtn.addEventListener('click', begin);
+    retryBtn.addEventListener('click', () => { resetAll(true); begin(); });
+    resetBtn.addEventListener('click', () => resetAll(true));
+    window.addEventListener('message', event => {
+      if (event.data && event.data.type === 'streamlit:render') paint(event.data.args || {});
+    });
+    window.addEventListener('pagehide', () => releaseCamera());
+
+    post({ type: 'streamlit:componentReady', apiVersion: 1 });
+    setHeight();
+  })();
+  </script>
+</body>
+</html>

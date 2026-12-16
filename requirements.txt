@@ -1,0 +1,14 @@
+# Tested together; Python 3.11 recommended, Python 3.12 also supported.
+streamlit==1.49.1
+torch==2.2.2
+torchvision==0.17.2
+facenet-pytorch==2.6.0
+Pillow==10.2.0
+pandas==2.2.3
+numpy==1.26.4
+scikit-learn==1.7.2
+ImageHash==4.3.2
+PyWavelets==1.8.0
+matplotlib==3.10.6
+plotly==6.3.0
+pytest==8.4.2
